@@ -14,8 +14,8 @@ double calculateQ(double x)
     }
     else if (x <= T_HIGH)
     {
-        return (x - T_CENTER) * (x - T_CENTER) / DIVISOR
-               + Q_MIDDLE_OFFSET;
+        return (x - T_CENTER) * (x - T_CENTER)
+               / DIVISOR + Q_MIDDLE_OFFSET;
     }
     else
     {
@@ -33,16 +33,20 @@ double calculateQ(double x)
  * @param settings Настройки оперативного контроля.
  * @return Состояние процесса.
  */
-ProcessState determineState(double x, double q, double previousQ,
-                            int first, ControlSettings settings)
+ProcessState determineState(double x, double q,
+                            double previousQ,
+                            int first,
+                            ControlSettings settings)
 {
     if (!first && fabs(q - previousQ) > settings.dqMax)
     {
         return STATE_ALARM;
     }
+
     if (x < settings.low || x > settings.high)
     {
         return STATE_WARNING;
     }
+
     return STATE_NORMAL;
 }
