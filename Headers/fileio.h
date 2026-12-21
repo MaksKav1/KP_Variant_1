@@ -1,86 +1,62 @@
 #ifndef FILEIO_H
 #define FILEIO_H
+
 #include <stdio.h>
-#include <stdbool.h>
 #include "calculations.h"
-#include "statistics.h"
+
 /**
- * @brief Хранит текущее состояние обработки потока.
- */
-typedef struct
-{
-    double previousQ;
-    bool first;
-    int record;
-    int processed;
-    int errors;
-    Statistics stats;
-} StreamContext;
-/**
- * @brief Считывает очередное значение температуры.
- * @param in Указатель на входной поток.
- * @param x Указатель для сохранения температуры.
- * @return 1 при успехе, 0 при конце потока,
- * -1 при некорректной записи, -2 при ошибке чтения.
+ * @brief Считывает одно число из входного потока (одно число на строку).
+ * @param in Входной поток.
+ * @param x Адрес переменной для хранения числа.
+ * @return 1 - успех, 0 - конец потока, -1 - неверная запись,
+ *         -2 - ошибка чтения.
  */
 int readTemperature(FILE *in, double *x);
+
 /**
- * @brief Выводит результаты одного измерения.
- * @param out Указатель на выходной поток.
+ * @brief Выводит результаты одного измерения в указанный поток.
+ * @param out Поток вывода.
  * @param record Номер записи.
- * @param x Текущая температура.
- * @param q Рассчитанное значение Q.
- * @param previousQ Предыдущее значение Q.
- * @param first Признак первого измерения.
+ * @param x Температура.
+ * @param q Текущее значение Q.
+ * @param previousQ Предыдущее корректное значение Q.
+ * @param first Признак первого корректного измерения.
  * @param state Состояние процесса.
- * @return 1 при успешном выводе, 0 при ошибке.
+ * @param q0 Базовое значение для справочного отклонения.
+ * @return 1 - успешный вывод, 0 - ошибка.
  */
-int printMeasurement(FILE *out, int record, double x,
-                     double q, double previousQ,
-                     bool first, ProcessState state);
+int printMeasurement(FILE *out, int record, double x, double q,
+                     double previousQ, int first, ProcessState state,
+                     double q0);
+
 /**
- * @brief Выводит итоговую сводку обработки.
- * @param record Общее количество записей.
+ * @brief Выводит итоговую сводку в указанный поток.
+ * @param out Поток вывода.
+ * @param records Общее число записей.
  * @param processed Количество корректных измерений.
  * @param errors Количество ошибочных записей.
- * @return 1 при успешном выводе, 0 при ошибке.
+ * @return 1 - успешный вывод, 0 - ошибка.
  */
-int printSummary(int record, int processed, int errors);
+int printSummary(FILE *out, int records, int processed, int errors);
+
 /**
- * @brief Обрабатывает одну запись входного потока.
- * @param out Дополнительный выходной поток или NULL.
- * @param readResult Результат чтения записи.
- * @param x Значение температуры.
- * @param dqMax Допустимое изменение Q.
- * @param context Указатель на состояние обработки.
- * @return 1 при обработке или пропуске записи,
- * 0 при ошибке вывода.
+ * @brief Последовательно обрабатывает измерения без массива.
+ * @param in Входной поток.
+ * @param out Дополнительный поток вывода или NULL.
+ * @param settings Настройки оперативного контроля.
+ * @return 1 - обработка завершена, 0 - нет корректных данных или ошибка.
  */
-int processRecord(FILE *out, int readResult, double x,
-                  double dqMax, StreamContext *context);
+int processStream(FILE *in, FILE *out, ControlSettings settings);
+
 /**
- * @brief Вычисляет и выводит итоговую статистику.
- * @param out Дополнительный выходной поток или NULL.
- * @param stats Накопленные статистические показатели.
- * @return 1 при завершении, 0 при ошибке вывода.
+ * @brief Открывает потоки, запускает обработку и закрывает файлы.
+ * @param filename Имя входного файла.
+ * @param useStdin 1 - клавиатура, 0 - файл.
+ * @param saveToFile 1 - также сохранять в output.txt, 0 - только экран.
+ * @param settings Настройки оперативного контроля.
+ * @return 1 - обработка завершена, 0 - ошибка или нет корректных данных.
  */
-int printFinalStatistics(FILE *out, Statistics stats);
-/**
- * @brief Выполняет потоковую обработку измерений.
- * @param in Указатель на входной поток.
- * @param out Дополнительный выходной поток или NULL.
- * @param dqMax Допустимое изменение Q.
- * @return 1 при завершении обработки,
- * 0 при ошибке или пустом входном потоке.
- */
-int processStream(FILE *in, FILE *out, double dqMax);
-/**
- * @brief Организует обработку файла или stdin.
- * @param filename Имя файла или "-" для stdin.
- * @param dqMax Допустимое изменение Q.
- * @param saveToFile Признак записи результатов в файл.
- * @return 1 при успешной обработке, 0 при ошибке.
- */
-int processFile(const char filename[], double dqMax,
-                int saveToFile);
+int runMonitoring(const char filename[], int useStdin, int saveToFile,
+                  ControlSettings settings);
+
 #endif
