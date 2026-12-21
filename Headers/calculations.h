@@ -26,7 +26,9 @@ double calculateQ(double x);
  * @param settings Настройки оперативного контроля.
  * @return Состояние процесса.
  */
-ProcessState determineState(double x, double q, double previousQ,
-                            int first, ControlSettings settings);
+ProcessState determineState(double x, double q,
+                            double previousQ,
+                            int first,
+                            ControlSettings settings);
 
 #endif
