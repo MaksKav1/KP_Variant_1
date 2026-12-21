@@ -1,7 +1,11 @@
 #include <math.h>
-#include <stdbool.h>
-#include "config.h"
 #include "calculations.h"
+
+/**
+ * @brief Вычисляет показатель Q по температуре.
+ * @param x Температура реактора, градусы Цельсия.
+ * @return Значение Q по математической модели.
+ */
 double calculateQ(double x)
 {
     if (x < T_LOW)
@@ -10,29 +14,35 @@ double calculateQ(double x)
     }
     else if (x <= T_HIGH)
     {
-        return (x - T_CENTER) * (x - T_CENTER)
-            / DIVISOR + Q0;
+        return (x - T_CENTER) * (x - T_CENTER) / DIVISOR
+               + Q_MIDDLE_OFFSET;
     }
     else
     {
         return HIGH_FACTOR * sqrt(x - T_HIGH + SQRT_OFFSET)
-            + Q_HIGH_OFFSET;
+               + Q_HIGH_OFFSET;
     }
 }
-ProcessState determineState(double x, double q,
-                            double previousQ,
-                            bool first, double dqMax)
+
+/**
+ * @brief Определяет состояние процесса.
+ * @param x Текущая температура.
+ * @param q Текущее значение Q.
+ * @param previousQ Предыдущее корректное значение Q.
+ * @param first Признак первого корректного измерения.
+ * @param settings Настройки оперативного контроля.
+ * @return Состояние процесса.
+ */
+ProcessState determineState(double x, double q, double previousQ,
+                            int first, ControlSettings settings)
 {
-    if (!first && fabs(q - previousQ) > dqMax)
+    if (!first && fabs(q - previousQ) > settings.dqMax)
     {
         return STATE_ALARM;
     }
-    else if (x < T_LOW || x > T_HIGH)
+    if (x < settings.low || x > settings.high)
     {
         return STATE_WARNING;
     }
-    else
-    {
-        return STATE_NORMAL;
-    }
+    return STATE_NORMAL;
 }
