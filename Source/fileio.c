@@ -164,6 +164,7 @@ int printSummary(FILE *out, int records,
 
 /**
  * @brief Последовательно обрабатывает измерения без массива.
+ *        При ручном вводе число 0 завершает обработку.
  * @param in Входной поток.
  * @param out Дополнительный поток вывода или NULL.
  * @param settings Настройки контроля.
@@ -191,7 +192,7 @@ int processStream(FILE *in, FILE *out,
     {
         if (in == stdin)
         {
-            printf("Введите X (или EOF для завершения): ");
+            printf("Введите X (0 - завершение ввода): ");
         }
 
         result = readTemperature(in, &x);
@@ -205,6 +206,11 @@ int processStream(FILE *in, FILE *out,
         {
             printf("Ошибка чтения потока\n");
             return 0;
+        }
+
+        if (in == stdin && result == 1 && x == 0)
+        {
+            break;
         }
 
         records++;
@@ -398,6 +404,5 @@ int runMonitoring(const char filename[],
             printf("Результаты записаны в output.txt\n");
         }
     }
-
     return result;
 }
