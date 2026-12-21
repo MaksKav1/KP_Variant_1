@@ -1,159 +1,245 @@
+#define _CRT_SECURE_NO_WARNINGS
+
 #include <stdio.h>
-#include <string.h>
-#include <math.h>
+#include <float.h>
 #include "config.h"
 #include "fileio.h"
+
 /**
- * @brief Считывает строку с проверкой ее длины.
- * @param buffer Буфер для введенной строки.
- * @param size Размер буфера.
- * @return 1 при успехе, 0 при завершении ввода,
- * -1 при превышении допустимой длины.
+ * @brief Управляет меню, настройками
+ *        и запуском мониторинга.
+ * @return 0 - нормальное завершение программы.
  */
-static int readLine(char buffer[], int size)
-{
-    int ch;
-    if (fgets(buffer, size, stdin) == NULL)
-    {
-        return 0;
-    }
-    if (strchr(buffer, '\n') != NULL)
-    {
-        buffer[strcspn(buffer, "\n")] = '\0';
-        return 1;
-    }
-    ch = getchar();
-    if (ch == '\n' || ch == EOF)
-    {
-        return 1;
-    }
-    while (ch != '\n' && ch != EOF)
-    {
-        ch = getchar();
-    }
-    return -1;
-}
 int main(void)
 {
     char filename[256] = "input.txt";
-    char buffer[256];
-    char extra;
-    double dqMax = DQ_MAX;
-    double newDQ;
+
+    ControlSettings settings =
+    {
+        DQ_MAX,
+        T_LOW,
+        T_HIGH,
+        Q0
+    };
+
     int choice;
-    int saveToFile = 1;
-    int outputMode;
-    int result;
+    int inputResult;
+    int useStdin = 0;
+    int saveToFile = 0;
+
+    double value;
+    double low;
+    double high;
+
     while (1)
     {
-        printf("\n===== ГЛАВНОЕ МЕНЮ =====\n");
-        printf("1. Обработать файл измерений\n");
-        printf("2. Изменить имя входного файла\n");
-        printf("3. Изменить порог сигнализации\n");
-        printf("4. Показать текущие настройки\n");
-        printf("5. Ввод измерений с клавиатуры\n");
-        printf("6. Изменить режим вывода\n");
-        printf("0. Выход\n");
-        printf("Ваш выбор: ");
-        result = readLine(buffer, sizeof(buffer));
-        if (result == 0)
+        printf("\n===== МОНИТОРИНГ ТЕМПЕРАТУРЫ РЕАКТОРА =====\n"
+               "1. Указать имя входного файла\n"
+               "2. Изменить порог сигнализации\n"
+               "3. Изменить границы штатного режима\n"
+               "4. Изменить базовое значение Q0\n"
+               "5. Выбрать источник данных\n"
+               "6. Запустить мониторинг\n"
+               "7. Показать текущие настройки\n"
+               "8. Изменить режим вывода\n"
+               "0. Выход\n"
+               "Ваш выбор: ");
+
+        inputResult = scanf("%d", &choice);
+
+        if (inputResult == EOF)
         {
-            break;
+            return 0;
         }
-        if (result == -1 ||
-            sscanf(buffer, "%d %c", &choice, &extra) != 1)
+
+        scanf("%*[^\n]");
+        getchar();
+
+        if (inputResult != 1)
         {
-            fprintf(stderr, "Некорректный выбор пункта меню\n");
+            printf("Некорректный выбор пункта меню\n");
             continue;
         }
+
         switch (choice)
         {
             case 1:
-                processFile(filename, dqMax, saveToFile);
+
+                printf("Введите имя файла без пробелов: ");
+
+                inputResult = scanf("%255s", filename);
+
+                if (inputResult == EOF)
+                {
+                    return 0;
+                }
+
+                scanf("%*[^\n]");
+                getchar();
+
+                if (inputResult == 1)
+                {
+                    printf("Входной файл: %s\n", filename);
+                }
+
                 break;
+
             case 2:
-                printf("Введите имя входного файла: ");
-                result = readLine(buffer, sizeof(buffer));
-                if (result == 0)
+
+                printf("Введите новый порог (больше 0): ");
+
+                if (readTemperature(stdin, &value) == 1 &&
+                    value > 0 && value <= DBL_MAX)
                 {
-                    return 0;
+                    settings.dqMax = value;
+                    printf("Порог изменен\n");
                 }
-                if (result == -1 ||
-                    strlen(buffer) >= sizeof(filename))
+                else
                 {
-                    fprintf(stderr, "Слишком длинное имя файла\n");
-                    break;
+                    printf("Некорректный порог\n");
                 }
-                if (buffer[0] == '\0')
-                {
-                    fprintf(stderr, "Имя файла не может быть пустым\n");
-                    break;
-                }
-                snprintf(filename, sizeof(filename), "%s", buffer);
-                printf("Имя файла изменено: %s\n", filename);
+
                 break;
+
             case 3:
-                printf("Введите новый порог сигнализации: ");
-                result = readLine(buffer, sizeof(buffer));
-                if (result == 0)
+
+                printf("Введите нижнюю границу: ");
+
+                if (readTemperature(stdin, &low) != 1)
                 {
-                    return 0;
-                }
-                if (result == -1 ||
-                    sscanf(buffer, "%lf %c", &newDQ, &extra) != 1 ||
-                    !isfinite(newDQ) || newDQ <= 0)
-                {
-                    fprintf(stderr, "Некорректное значение порога\n");
+                    printf("Некорректная граница\n");
                     break;
                 }
-                dqMax = newDQ;
-                printf("Новый порог: %.2f\n", dqMax);
+
+                printf("Введите верхнюю границу: ");
+
+                if (readTemperature(stdin, &high) == 1 &&
+                    low >= T_MIN &&
+                    high <= T_MAX &&
+                    low < high)
+                {
+                    settings.low = low;
+                    settings.high = high;
+
+                    printf("Границы изменены\n");
+                }
+                else
+                {
+                    printf("Требуется 60 <= нижняя "
+                           "< верхняя <= 100\n");
+                }
+
                 break;
+
             case 4:
-                printf("\n===== ТЕКУЩИЕ НАСТРОЙКИ =====\n");
-                printf("Входной файл: %s\n", filename);
-                printf("Базовое значение Q0: %.2f\n", Q0);
-                printf("Порог сигнализации: %.2f\n", dqMax);
-                printf("Допустимый диапазон: %.2f - %.2f\n",
-                       T_MIN, T_MAX);
-                printf("Нормальный диапазон: %.2f - %.2f\n",
-                       T_LOW, T_HIGH);
-                printf("Количество измерений: %d\n",
-                       MAX_MEASUREMENTS);
-                printf("Интервал статистики: Q[%d..%d]\n",
-                       STAT_START, STAT_END);
-                printf("Режим вывода: %s\n",
-                       saveToFile ? "Экран и файл" : "Только экран");
+
+                printf("Введите новое базовое значение Q0: ");
+
+                if (readTemperature(stdin, &value) == 1 &&
+                    value >= -DBL_MAX &&
+                    value <= DBL_MAX)
+                {
+                    settings.q0 = value;
+
+                    printf("Базовое значение изменено\n");
+                }
+                else
+                {
+                    printf("Некорректное значение Q0\n");
+                }
+
                 break;
+
             case 5:
-                processFile("-", dqMax, saveToFile);
+
+                printf("0 - файл, 1 - клавиатура: ");
+
+                if (readTemperature(stdin, &value) == 1 &&
+                    (value == 0 || value == 1))
+                {
+                    useStdin = (int)value;
+                }
+                else
+                {
+                    printf("Некорректный источник данных\n");
+                }
+
                 break;
+
             case 6:
-                printf("0. Только экран\n");
-                printf("1. Экран и файл\n");
-                printf("Выберите режим: ");
-                result = readLine(buffer, sizeof(buffer));
-                if (result == 0)
+
+                if (useStdin)
                 {
-                    return 0;
+                    printf("Вводите по одному числу на строку.\n"
+                           "Для завершения: Ctrl+D (macOS), "
+                           "Ctrl+Z и Enter (Windows).\n");
                 }
-                if (result == -1 ||
-                    sscanf(buffer, "%d %c", &outputMode, &extra) != 1 ||
-                    (outputMode != 0 && outputMode != 1))
+
+                if (runMonitoring(filename,
+                                  useStdin,
+                                  saveToFile,
+                                  settings))
                 {
-                    fprintf(stderr, "Некорректный режим вывода\n");
-                    break;
+                    printf("Обработка завершена\n");
                 }
-                saveToFile = outputMode;
-                printf("Режим вывода изменен\n");
+                else
+                {
+                    printf("Обработка не завершена успешно\n");
+                }
+
                 break;
+
+            case 7:
+
+                printf("\n===== НАСТРОЙКИ =====\n"
+                       "Файл: %s\n"
+                       "Источник: %s\n"
+                       "Порог изменения Q: %.2f\n"
+                       "Штатный диапазон: %.2f - %.2f\n"
+                       "Допустимый диапазон: %.2f - %.2f\n"
+                       "Базовое значение Q0: %.2f\n"
+                       "Количество измерений по заданию: %d\n"
+                       "Вывод: %s\n",
+                       filename,
+                       useStdin ? "Клавиатура" : "Файл",
+                       settings.dqMax,
+                       settings.low,
+                       settings.high,
+                       T_MIN,
+                       T_MAX,
+                       settings.q0,
+                       MAX_MEASUREMENTS,
+                       saveToFile ?
+                       "Экран и output.txt" : "Только экран");
+
+                break;
+
+            case 8:
+
+                printf("0 - только экран, "
+                       "1 - экран и output.txt (перезапись): ");
+
+                if (readTemperature(stdin, &value) == 1 &&
+                    (value == 0 || value == 1))
+                {
+                    saveToFile = (int)value;
+                }
+                else
+                {
+                    printf("Некорректный режим вывода\n");
+                }
+
+                break;
+
             case 0:
+
                 printf("Завершение программы\n");
                 return 0;
+
             default:
-                fprintf(stderr, "Неверный номер пункта меню\n");
+
+                printf("Неверный номер пункта меню\n");
                 break;
         }
     }
-    return 0;
 }
