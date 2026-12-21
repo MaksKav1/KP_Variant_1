@@ -171,8 +171,7 @@ int main(void)
                 if (useStdin)
                 {
                     printf("Вводите по одному числу на строку.\n"
-                           "Для завершения: Ctrl+D (macOS), "
-                           "Ctrl+Z и Enter (Windows).\n");
+                           "Для завершения ввода введите 0.\n");
                 }
 
                 if (runMonitoring(filename,
