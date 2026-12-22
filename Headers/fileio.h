@@ -2,65 +2,54 @@
 #define FILEIO_H
 
 #include <stdio.h>
+#include "config.h"
 #include "calculations.h"
+#include "statistics.h"
 
-/**
- * @brief Считывает одно число из входного потока.
- * @param in Входной поток.
- * @param x Адрес переменной для хранения числа.
- * @return 1 - успех, 0 - конец потока,
- *         -1 - неверная запись, -2 - ошибка чтения.
- */
+typedef struct
+{
+    int records;
+    int processed;
+    int errors;
+    int first;
+    double previousQ;
+    Statistics stats;
+} MonitoringData;
+
+/* Читает очередное измерение из входного потока. */
 int readTemperature(FILE *in, double *x);
 
-/**
- * @brief Выводит результаты одного измерения.
- * @param out Поток вывода.
- * @param record Номер записи.
- * @param x Температура.
- * @param q Текущее значение Q.
- * @param previousQ Предыдущее значение Q.
- * @param first Признак первого измерения.
- * @param state Состояние процесса.
- * @param q0 Базовое значение Q.
- * @return 1 - успешный вывод, 0 - ошибка.
- */
-int printMeasurement(FILE *out, int record,
-                     double x, double q,
-                     double previousQ, int first,
-                     ProcessState state, double q0);
+/* Проверяет допустимость имени входного файла. */
+int isValidFilename(const char *filename,
+                    int saveToFile);
 
-/**
- * @brief Выводит итоговую сводку.
- * @param out Поток вывода.
- * @param records Общее число записей.
- * @param processed Количество корректных измерений.
- * @param errors Количество ошибочных записей.
- * @return 1 - успешный вывод, 0 - ошибка.
- */
-int printSummary(FILE *out, int records,
-                 int processed, int errors);
+/* Выводит результаты одного измерения. */
+int printMeasurement(FILE *out,
+                     int record,
+                     double x,
+                     double q,
+                     double previousQ,
+                     int first,
+                     ProcessState state,
+                     double q0);
 
-/**
- * @brief Последовательно обрабатывает измерения без массива.
- * @param in Входной поток.
- * @param out Дополнительный поток вывода или NULL.
- * @param settings Настройки контроля.
- * @return 1 - обработка завершена, 0 - ошибка.
- */
-int processStream(FILE *in, FILE *out,
+/* Выводит итоговую сводку. */
+int printSummary(FILE *out,
+                 MonitoringData data);
+
+/* Обрабатывает одно корректное измерение. */
+int handleRecord(FILE *out,
+                 double x,
+                 ControlSettings settings,
+                 MonitoringData *data);
+
+/* Выполняет потоковую обработку измерений. */
+int processStream(FILE *in,
+                  FILE *out,
+                  int interactive,
                   ControlSettings settings);
 
-/**
- * @brief Открывает потоки, запускает обработку
- *        и закрывает файлы.
- * @param filename Имя входного файла.
- * @param useStdin 1 - клавиатура, 0 - файл.
- * @param saveToFile 1 - запись в output.txt,
- *                   0 - вывод только на экран.
- * @param settings Настройки контроля.
- * @return 1 - обработка завершена, 0 - ошибка.
- */
+/* Организует открытие и закрытие файлов. */
 int runMonitoring(const char filename[],
                   int useStdin,
                   int saveToFile,
