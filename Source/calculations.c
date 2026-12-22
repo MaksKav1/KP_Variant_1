@@ -1,16 +1,13 @@
 #include <math.h>
 #include "calculations.h"
 
-/**
- * @brief Вычисляет показатель Q по температуре.
- * @param x Температура реактора, градусы Цельсия.
- * @return Значение Q по математической модели.
- */
+/* Вычисляет показатель Q по математической модели. */
 double calculateQ(double x)
 {
     if (x < T_LOW)
     {
-        return LOW_FACTOR * (x - T_LOW) + Q_LOW_OFFSET;
+        return LOW_FACTOR * (x - T_LOW)
+               + Q_LOW_OFFSET;
     }
     else if (x <= T_HIGH)
     {
@@ -19,21 +16,15 @@ double calculateQ(double x)
     }
     else
     {
-        return HIGH_FACTOR * sqrt(x - T_HIGH + SQRT_OFFSET)
+        return HIGH_FACTOR
+               * sqrt(x - T_HIGH + SQRT_OFFSET)
                + Q_HIGH_OFFSET;
     }
 }
 
-/**
- * @brief Определяет состояние процесса.
- * @param x Текущая температура.
- * @param q Текущее значение Q.
- * @param previousQ Предыдущее корректное значение Q.
- * @param first Признак первого корректного измерения.
- * @param settings Настройки оперативного контроля.
- * @return Состояние процесса.
- */
-ProcessState determineState(double x, double q,
+/* Определяет состояние процесса с учетом приоритета тревоги. */
+ProcessState determineState(double x,
+                            double q,
                             double previousQ,
                             int first,
                             ControlSettings settings)
