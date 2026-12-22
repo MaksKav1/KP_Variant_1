@@ -5,11 +5,7 @@
 #include "config.h"
 #include "fileio.h"
 
-/**
- * @brief Управляет меню, настройками
- *        и запуском мониторинга.
- * @return 0 - нормальное завершение программы.
- */
+/* Управляет меню, настройками и запуском мониторинга. */
 int main(void)
 {
     char filename[256] = "input.txt";
@@ -24,6 +20,8 @@ int main(void)
 
     int choice;
     int inputResult;
+    int c;
+
     int useStdin = 0;
     int saveToFile = 0;
 
@@ -52,8 +50,9 @@ int main(void)
             return 0;
         }
 
-        scanf("%*[^\n]");
-        getchar();
+        while ((c = getchar()) != '\n' && c != EOF)
+        {
+        }
 
         if (inputResult != 1)
         {
@@ -74,8 +73,9 @@ int main(void)
                     return 0;
                 }
 
-                scanf("%*[^\n]");
-                getchar();
+                while ((c = getchar()) != '\n' && c != EOF)
+                {
+                }
 
                 if (inputResult == 1)
                 {
@@ -89,7 +89,8 @@ int main(void)
                 printf("Введите новый порог (больше 0): ");
 
                 if (readTemperature(stdin, &value) == 1 &&
-                    value > 0 && value <= DBL_MAX)
+                    value > 0 &&
+                    value <= DBL_MAX)
                 {
                     settings.dqMax = value;
                     printf("Порог изменен\n");
@@ -197,7 +198,8 @@ int main(void)
                        "Штатный диапазон: %.2f - %.2f\n"
                        "Допустимый диапазон: %.2f - %.2f\n"
                        "Базовое значение Q0: %.2f\n"
-                       "Количество измерений по заданию: %d\n"
+                       "Количество измерений: %d\n"
+                       "Интервал статистики: Q[%d..%d]\n"
                        "Вывод: %s\n",
                        filename,
                        useStdin ? "Клавиатура" : "Файл",
@@ -208,6 +210,8 @@ int main(void)
                        T_MAX,
                        settings.q0,
                        MAX_MEASUREMENTS,
+                       STAT_START,
+                       STAT_END,
                        saveToFile ?
                        "Экран и output.txt" : "Только экран");
 
@@ -216,7 +220,7 @@ int main(void)
             case 8:
 
                 printf("0 - только экран, "
-                       "1 - экран и output.txt (перезапись): ");
+                       "1 - экран и output.txt: ");
 
                 if (readTemperature(stdin, &value) == 1 &&
                     (value == 0 || value == 1))
