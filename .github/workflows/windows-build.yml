@@ -1,0 +1,60 @@
+name: Windows MSVC Build and Test
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Compile with Microsoft Visual Studio
+        shell: cmd
+        run: |
+          set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+          for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_PATH=%%i"
+
+          if not defined VS_PATH exit /b 1
+
+          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+
+          cl /nologo /TC /std:c11 /utf-8 /W4 /IHeaders Source\main.c Source\calculations.c Source\fileio.c /Fe:reactor.exe
+          if errorlevel 1 exit /b 1
+
+      - name: Test 50 measurements
+        shell: pwsh
+        run: |
+          @('6', '0') | Set-Content commands.txt -Encoding ascii
+
+          cmd.exe /c "reactor.exe < commands.txt > result.txt"
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Program execution failed"
+          }
+
+          $lines = Get-Content result.txt -Encoding utf8
+          $lines | Select-Object -Last 30
+
+          $expected = @(
+            'Всего записей: 50',
+            'Обработано измерений: 50',
+            'Ошибочных записей: 0'
+          )
+
+          foreach ($line in $expected) {
+            if ($lines -notcontains $line) {
+              throw "Test failed: $line"
+            }
+          }
+
+          Write-Host "All 50 measurements processed successfully"
